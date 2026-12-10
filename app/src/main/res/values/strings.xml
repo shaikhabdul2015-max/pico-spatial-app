@@ -86,7 +86,8 @@
     <string name="sui_sample_feedback_question_description">Description</string>
 
 
-    <string name="sui_sample_app_name" translatable="false">Spatial UI Sample</string>
+    <string name="sui_sample_app_name" translatable="false">PICO AI Study Hub</string>
+
     <string name="sui_sample_search_keyword_national_day_holiday" translatable="false">Spatial UI Figma</string>
     <string name="sui_sample_search_keyword_pico_design_system" translatable="false">PICO Design System</string>
     <string name="sui_sample_search_keyword_removable_chip" translatable="false">Removable Chip</string>
