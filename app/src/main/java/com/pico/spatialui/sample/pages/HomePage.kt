@@ -19,10 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
-import com.pico.spatial.ui.design.windows.TabBar
-import com.pico.spatial.ui.design.windows.TabBarItem
 
-import com.pico.spatial.ui.platform.ViewPoint
+
 import com.pico.spatialui.sample.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -113,8 +111,18 @@ fun HomePage(modifier: Modifier = Modifier) {
                 }
             }
         }
-        TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
-            TabBarItem(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "Workspace") }, supportContent = { Text("Study Hub") })
+             Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp)
+                .background(Color(0x44000000), RoundedCornerShape(50))
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(painter = painterResource(R.drawable.feeds), contentDescription = "Workspace")
+            Text("Study Hub", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
+ 
     }
 }
