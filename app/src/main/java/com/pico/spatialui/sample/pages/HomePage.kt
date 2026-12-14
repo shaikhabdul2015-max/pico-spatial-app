@@ -176,9 +176,7 @@ fun HomePage() {
             }
             isLoading = false
         }
-    }
-
-    SpatialSurface(modifier = Modifier.fillMaxSize()) {
+        SpatialSurface(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(bottom = 64.dp),
@@ -215,3 +213,146 @@ fun HomePage() {
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // Left Panel: AI Study Tutor + Flashcards + Roadmap
+                    Column(
+                        modifier = Modifier
+                            .weight(1.45f)
+                            .fillMaxHeight()
+                            .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("Gemini AI Study Tutor", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Quantum Physics", "Spatial UI", "Machine Learning").forEach { topic ->
+                                FilterChip(
+                                    selected = promptText == topic,
+                                    onClick = { promptText = topic; runAiTask("explain") },
+                                    label = { Text(topic, fontSize = 12.sp) }
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = promptText,
+                            onValueChange = { promptText = it },
+                            placeholder = { Text("Enter any study topic...") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { runAiTask("explain") }, enabled = !isLoading) { Text("Explain") }
+                            OutlinedButton(onClick = { runAiTask("quiz") }, enabled = !isLoading) { Text("Quiz") }
+                            OutlinedButton(onClick = { runAiTask("cards") }, enabled = !isLoading) { Text("Cards") }
+                            OutlinedButton(onClick = { runAiTask("plan") }, enabled = !isLoading) { Text("5-Day Plan") }
+                        }
+
+                        // Interactive Flip Flashcard Viewer
+                        if (flashcards.isNotEmpty()) {
+                            val currentCard = flashcards[cardIndex]
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0x551E293B), RoundedCornerShape(14.dp))
+                                    .clickable { isCardFlipped = !isCardFlipped }
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        if (isCardFlipped) "ANSWER (Tap to flip)" else "QUESTION ${cardIndex + 1}/${flashcards.size} (Tap to flip)",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF38BDF8)
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            "◀ Prev",
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable {
+                                                cardIndex = (cardIndex - 1 + flashcards.size) % flashcards.size
+                                                isCardFlipped = false
+                                            }
+                                        )
+                                        Text(
+                                            "Next ▶",
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable {
+                                                cardIndex = (cardIndex + 1) % flashcards.size
+                                                isCardFlipped = false
+                                            }
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = if (isCardFlipped) currentCard.answer else currentCard.question,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0x33000000), RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            Text(if (isLoading) "Generating spatial study content..." else aiResponse, fontSize = 14.sp)
+                        }
+                    }
+
+                    // Right Panel: Multi-Mode Focus Timer + Persistent Spatial Notes
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Focus Timer Card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
+                                .padding(14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Spatial Focus Timer", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("25m" to 25, "5m Break" to 5, "50m" to 50).forEach { (label, mins) ->
+                                    FilterChip(
+                                        selected = timerDuration == mins * 60,
+                                        onClick = {
+                                            timerRunning = false
+                                            timerDuration = mins * 60
+                                            secondsLeft = mins * 60
+                                        },
+                                        label = { Text(label, fontSize = 11.sp) }
+                                    )
+                                }
+                            }
+                            Text(
+                                String.format("%02d:%02d", secondsLeft / 60, secondsLeft % 60),
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { timerRunning = !timerRunning }) {
+                                    Text(if (timerRunning) "Pause" else "Start")
+                                }
+                                OutlinedButton(onClick = { timerRunning = false; secondsLeft = timerDuration }) {
+                                    Text("Reset")
+                                }
+                            }
+                        }
+
+                        // Persistent Notes Card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
