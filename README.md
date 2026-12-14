@@ -17,3 +17,8 @@ An immersive spatial productivity and learning workspace built for **PICO OS** u
 1. Download `app-debug.apk` from the latest GitHub Actions build artifact or Devpost submission.
 2. Install the APK on a **PICO 4 / PICO 4 Ultra** headset or load it into the official **PICO Emulator** via ADB (`adb install app-debug.apk`).
 3. Launch **PICO AI Study Hub** and use the floating left/front TabBar to switch between **AI Study Tutor**, **Focus Timer**, and **Spatial Notes**.
+4. ## 🔗 Quick Links for Judges
+
+- **Download Pre-Built APK:** https://github.com
+- **Live Demo Video:** (यहाँ अपना YouTube या Google Drive वीडियो लिंक पेस्ट करें)
+
