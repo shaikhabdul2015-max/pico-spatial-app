@@ -234,4 +234,208 @@ fun HomePage(modifier: Modifier = Modifier) {
     }
 
     Box(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Column(
+                Column(
+            modifier = Modifier.fillMaxSize().padding(bottom = 64.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "PICO Spatial AI Study & Focus Hub",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = if (apiKey.isBlank()) "Demo Mode Active (Key Auto-Saved)" else "Gemini Live AI Connected",
+                        fontSize = 13.sp,
+                        color = if (apiKey.isBlank()) Color(0xFFFFB74D) else Color(0xFF81C784)
+                    )
+                }
+                PicoInputBox(
+                    value = apiKey,
+                    onValueChange = {
+                        apiKey = it
+                        prefs.edit().putString("gemini_api_key", it).apply()
+                    },
+                    placeholder = "Paste Gemini API Key...",
+                    modifier = Modifier.width(250.dp)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1.45f)
+                        .fillMaxHeight()
+                        .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Gemini AI Study Tutor",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Quantum Physics", "Spatial UI", "Machine Learning").forEach { topic ->
+                            PicoPillButton(
+                                label = topic,
+                                active = promptText == topic,
+                                onClick = { promptText = topic; runAiTask("explain") }
+                            )
+                        }
+                    }
+
+                    PicoInputBox(
+                        value = promptText,
+                        onValueChange = { promptText = it },
+                        placeholder = "Enter any study topic...",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PicoPillButton(label = "Explain", active = true, onClick = { runAiTask("explain") })
+                        PicoPillButton(label = "Quiz", onClick = { runAiTask("quiz") })
+                        PicoPillButton(label = "Cards", onClick = { runAiTask("cards") })
+                        PicoPillButton(label = "5-Day Plan", onClick = { runAiTask("plan") })
+                    }
+
+                    if (flashcards.isNotEmpty()) {
+                        val currentCard = flashcards[cardIndex]
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0x551E293B), RoundedCornerShape(14.dp))
+                                .clickable { isCardFlipped = !isCardFlipped }
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = if (isCardFlipped) "ANSWER (Tap to flip)" else "QUESTION ${cardIndex + 1}/${flashcards.size} (Tap to flip)",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF38BDF8)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = "◀ Prev",
+                                        fontSize = 12.sp,
+                                        color = Color.White,
+                                        modifier = Modifier.clickable {
+                                            cardIndex = (cardIndex - 1 + flashcards.size) % flashcards.size
+                                            isCardFlipped = false
+                                        }
+                                    )
+                                    Text(
+                                        text = "Next ▶",
+                                        fontSize = 12.sp,
+                                        color = Color.White,
+                                        modifier = Modifier.clickable {
+                                            cardIndex = (cardIndex + 1) % flashcards.size
+                                            isCardFlipped = false
+                                        }
+                                    )
+                                }
+                            }
+                            Text(
+                                text = if (isCardFlipped) currentCard.answer else currentCard.question,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0x33000000), RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = if (isLoading) "Generating spatial study content..." else aiResponse,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
+                            .padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Spatial Focus Timer",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("25m" to 25, "5m Break" to 5, "50m" to 50).forEach { (label, mins) ->
+                                PicoPillButton(
+                                    label = label,
+                                    active = timerDuration == mins * 60,
+                                    onClick = {
+                                        timerRunning = false
+                                        timerDuration = mins * 60
+                                        secondsLeft = mins * 60
+                                    }
+                                )
+                            }
+                        }
+                        Text(
+                            text = String.format("%02d:%02d", secondsLeft / 60, secondsLeft % 60),
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PicoPillButton(
+                                label = if (timerRunning) "Pause" else "Start",
+                                active = true,
+                                onClick = { timerRunning = !timerRunning }
+                            )
+                            PicoPillButton(
+                                label = "Reset",
+                                onClick = { timerRunning = false; secondsLeft = timerDuration }
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Persistent Spatial Notes",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+
