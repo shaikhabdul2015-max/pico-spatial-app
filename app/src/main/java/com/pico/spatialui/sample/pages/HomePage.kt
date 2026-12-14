@@ -176,6 +176,7 @@ fun HomePage() {
             }
             isLoading = false
         }
+    }
         SpatialSurface(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Column(
