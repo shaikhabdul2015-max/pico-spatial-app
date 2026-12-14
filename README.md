@@ -19,6 +19,6 @@ An immersive spatial productivity and learning workspace built for **PICO OS** u
 3. Launch **PICO AI Study Hub** and use the floating left/front TabBar to switch between **AI Study Tutor**, **Focus Timer**, and **Spatial Notes**.
 4. ## 🔗 Quick Links for Judges
 
-- **Download Pre-Built APK:** https://github.comshaikhabdul2015-max/pico-spatial-app/actions
+- **Download Pre-Built APK:** https://github.com/shaikhabdul2015-max/pico-spatial-app/actions
 - **Live Demo Video:** (यहाँ अपना YouTube या Google Drive वीडियो लिंक पेस्ट करें)
 
