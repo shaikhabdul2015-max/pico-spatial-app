@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
-import com.pico.spatial.ui.design.surface.SpatialSurface
 import com.pico.spatialui.sample.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -90,7 +89,7 @@ fun PicoInputBox(
 }
 
 @Composable
-fun HomePage() {
+fun HomePage(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("pico_ai_study_prefs", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
@@ -102,17 +101,14 @@ fun HomePage() {
     }
     var isLoading by remember { mutableStateOf(false) }
 
-    // Interactive Flashcards state
     var flashcards by remember { mutableStateOf<List<FlashcardItem>>(emptyList()) }
     var cardIndex by remember { mutableStateOf(0) }
     var isCardFlipped by remember { mutableStateOf(false) }
 
-    // Multi-mode Focus Timer state
     var timerDuration by remember { mutableStateOf(25 * 60) }
     var secondsLeft by remember { mutableStateOf(25 * 60) }
     var timerRunning by remember { mutableStateOf(false) }
 
-    // Persistent Spatial Notes state
     val notes = remember {
         mutableStateListOf<String>().apply {
             val saved = prefs.getString("saved_notes", null)
@@ -234,4 +230,8 @@ fun HomePage() {
                 aiResponse = result
             }
             isLoading = false
+        }
+    }
 
+    Box(modifier = modifier.fillMaxSize().padding(24.dp)) {
+        Column(
