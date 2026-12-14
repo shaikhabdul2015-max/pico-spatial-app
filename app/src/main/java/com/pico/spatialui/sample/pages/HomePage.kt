@@ -438,4 +438,81 @@ fun HomePage(modifier: Modifier = Modifier) {
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
+                                                Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PicoInputBox(
+                                value = newNote,
+                                onValueChange = { newNote = it },
+                                placeholder = "Add note...",
+                                modifier = Modifier.weight(1f)
+                            )
+                            PicoPillButton(
+                                label = "+",
+                                active = true,
+                                onClick = {
+                                    if (newNote.isNotBlank()) {
+                                        notes.add(0, newNote.trim())
+                                        saveNotesToDisk()
+                                        newNote = ""
+                                    }
+                                }
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            notes.forEachIndexed { idx, n ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "• $n",
+                                        fontSize = 13.sp,
+                                        color = Color.White,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "✕",
+                                        fontSize = 13.sp,
+                                        color = Color(0xFFF87171),
+                                        modifier = Modifier
+                                            .clickable {
+                                                notes.removeAt(idx)
+                                                saveNotesToDisk()
+                                            }
+                                            .padding(horizontal = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp)
+                .background(Color(0x44000000), RoundedCornerShape(50))
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.size(10.dp).background(Color(0xFF38BDF8), RoundedCornerShape(50)))
+            Text(
+                text = "Study Hub • XR Pro",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White
+            )
+        }
+    }
+}
+
 
