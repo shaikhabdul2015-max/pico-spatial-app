@@ -1,26 +1,25 @@
 package com.pico.spatialui.sample.pages
 
+import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pico.spatial.ui.design.Icon
-import com.pico.spatial.ui.design.Text
-
-
+import com.pico.spatial.ui.design.surface.SpatialSurface
 import com.pico.spatialui.sample.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -28,101 +27,191 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class FlashcardItem(val question: String, val answer: String)
+
 @Composable
-fun HomePage(modifier: Modifier = Modifier) {
-    var tab by remember { mutableIntStateOf(0) }
-    var key by remember { mutableStateOf("") }
-    var q by remember { mutableStateOf("") }
-    var ans by remember { mutableStateOf("Gemini AI Study Hub Ready! Paste API Key above and ask anything.") }
-    var busy by remember { mutableStateOf(false) }
-    var sec by remember { mutableIntStateOf(1500) }
-    var run by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
-    val notes = remember { mutableStateListOf("Spatial UI Workspace Ready", "25m Focus Session") }
+fun HomePage() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("pico_ai_study_prefs", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(run) { while (run && sec > 0) { delay(1000L); sec-- }; if (sec == 0) run = false }
+    var apiKey by remember { mutableStateOf(prefs.getString("gemini_api_key", "") ?: "") }
+    var promptText by remember { mutableStateOf("Quantum Physics") }
+    var aiResponse by remember {
+        mutableStateOf("Welcome to PICO Spatial AI Study Hub!\n• Tap Explain, Quiz, Cards, or Plan to learn in 3D.\n• Paste your Gemini API key above for live AI.")
+    }
+    var isLoading by remember { mutableStateOf(false) }
 
-    fun ask(p: String) {
-        if (key.isBlank()) { ans = "[Demo] $p: Paste Gemini API Key at top right for live AI!"; return }
-        busy = true; ans = "Thinking with Gemini AI..."
+    // Interactive Flashcards state
+    var flashcards by remember { mutableStateOf<List<FlashcardItem>>(emptyList()) }
+    var cardIndex by remember { mutableStateOf(0) }
+    var isCardFlipped by remember { mutableStateOf(false) }
+
+    // Multi-mode Focus Timer state
+    var timerDuration by remember { mutableStateOf(25 * 60) }
+    var secondsLeft by remember { mutableStateOf(25 * 60) }
+    var timerRunning by remember { mutableStateOf(false) }
+
+    // Persistent Spatial Notes state
+    val notes = remember {
+        mutableStateListOf<String>().apply {
+            val saved = prefs.getString("saved_notes", null)
+            if (saved != null) {
+                runCatching {
+                    val arr = JSONArray(saved)
+                    for (i in 0 until arr.length()) add(arr.getString(i))
+                }
+            }
+            if (isEmpty()) {
+                add("Review superposition & entanglement")
+                add("Complete 25m spatial focus sprint")
+            }
+        }
+    }
+    var newNote by remember { mutableStateOf("") }
+
+    fun saveNotesToDisk() {
+        val arr = JSONArray()
+        notes.forEach { arr.put(it) }
+        prefs.edit().putString("saved_notes", arr.toString()).apply()
+    }
+
+    LaunchedEffect(timerRunning) {
+        while (timerRunning && secondsLeft > 0) {
+            delay(1000L)
+            secondsLeft--
+            if (secondsLeft == 0) {
+                timerRunning = false
+                runCatching {
+                    val tone = ToneGenerator(AudioManager.STREAM_ALARM, 90)
+                    tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 600)
+                }
+            }
+        }
+    }
+
+    fun runAiTask(mode: String) {
+        val topic = promptText.trim().ifEmpty { "Spatial Computing" }
+        isLoading = true
+        flashcards = emptyList()
+        isCardFlipped = false
+        cardIndex = 0
+
         scope.launch {
-            ans = withContext(Dispatchers.IO) {
-                try {
-                    val u = URL("https://generativelanguage" + "about:sanitized")
-                    val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
-                    val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", p)))))
-                    OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
-                    val t = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
-                    if (c.responseCode in 200..299) JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-                    else "API Error (${c.responseCode})"
-                } catch (e: Exception) { "Error: ${e.message}" }
+            if (apiKey.isBlank()) {
+                delay(400)
+                when (mode) {
+                    "quiz" -> aiResponse = "Demo Quiz — $topic:\n1. Core principle? A) Superposition B) Friction [Ans: A]\n2. Key benefit? A) High speed B) Zero power [Ans: A]"
+                    "plan" -> aiResponse = "5-Day Study Roadmap — $topic:\n• Day 1: Core Foundations & Terminology\n• Day 2: Real-World Examples & Diagrams\n• Day 3: Problem Solving & Formulas\n• Day 4: Mini Practice Quiz\n• Day 5: Final Revision & Summary"
+                    "cards" -> {
+                        flashcards = listOf(
+                            FlashcardItem("What is the core idea of $topic?", "It explains fundamental mechanics and structured behavior in modern systems."),
+                            FlashcardItem("Why is $topic important?", "It enables faster analysis, simulation, and real-world innovation."),
+                            FlashcardItem("Key takeaway for exams?", "Focus on definitions, primary laws, and practical applications.")
+                        )
+                        aiResponse = "Interactive Flashcards ready! Tap the card below to flip."
+                    }
+                    else -> aiResponse = "Demo Summary — $topic:\n• Breaks down complex ideas into clear spatial notes.\n• Add your Gemini API key above for live AI answers."
+                }
+                isLoading = false
+                return@launch
             }
-            busy = false
+
+            val instruction = when (mode) {
+                "quiz" -> "Create a short 3-question multiple-choice quiz with answers on: $topic"
+                "plan" -> "Create a concise 5-day step-by-step study roadmap (Day 1 to Day 5, 1 line each) for: $topic"
+                "cards" -> "Create exactly 3 study flashcards on '$topic'. Format strictly as 3 lines: Q: question | A: short answer"
+                else -> "Explain '$topic' in 4 short, clear bullet points for a student."
+            }
+
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val endpoint = "https://googleapis.com{apiKey.trim()}"
+                    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        setRequestProperty("Content-Type", "application/json")
+                        doOutput = true
+                    }
+                    val body = JSONObject().put(
+                        "contents",
+                        JSONArray().put(
+                            JSONObject().put(
+                                "parts",
+                                JSONArray().put(JSONObject().put("text", instruction))
+                            )
+                        )
+                    )
+                    conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                    val text = conn.inputStream.bufferedReader().readText()
+                    JSONObject(text)
+                        .getJSONArray("candidates")
+                        .getJSONObject(0)
+                        .getJSONObject("content")
+                        .getJSONArray("parts")
+                        .getJSONObject(0)
+                        .getString("text")
+                }.getOrElse { "Network/API Error: ${it.localizedMessage}" }
+            }
+
+            if (mode == "cards" && result.contains("|")) {
+                val parsed = result.lines().mapNotNull { line ->
+                    val parts = line.split("|")
+                    if (parts.size >= 2) {
+                        val q = parts[0].replace(Regex("^(Q:|\\d+\\.)\\s*", RegexOption.IGNORE_CASE), "").trim()
+                        val a = parts[1].replace(Regex("^A:\\s*", RegexOption.IGNORE_CASE), "").trim()
+                        if (q.isNotEmpty() && a.isNotEmpty()) FlashcardItem(q, a) else null
+                    } else null
+                }
+                if (parsed.isNotEmpty()) {
+                    flashcards = parsed
+                    aiResponse = "Generated ${parsed.size} interactive flashcards! Tap card to flip."
+                } else {
+                    aiResponse = result
+                }
+            } else {
+                aiResponse = result
+            }
+            isLoading = false
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("PICO Spatial AI Study & Focus Hub", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Box(modifier = Modifier.width(260.dp).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                    if (key.isEmpty()) Text("Paste Gemini API Key...", fontSize = 13.sp, color = Color(0x99FFFFFF))
-                    BasicTextField(value = key, onValueChange = { key = it.trim() }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
-                }
-            }
-            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(modifier = Modifier.weight(1.4f).fillMaxHeight().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Gemini AI Study Panel", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                            if (q.isEmpty()) Text("Ask any topic...", fontSize = 14.sp, color = Color(0x99FFFFFF))
-                            BasicTextField(value = q, onValueChange = { q = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
-                        }
-                        Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Explain concisely: $q") }.padding(12.dp)) { Text("Ask AI", fontWeight = FontWeight.Bold) }
-                        Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 3-question MCQ quiz with answers about: $q") }.padding(12.dp)) { Text("Quiz") }
+    SpatialSurface(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(bottom = 64.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("PICO Spatial AI Study & Focus Hub", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (apiKey.isBlank()) "Demo Mode Active (Key Saved Automatically)" else "Gemini Live AI Connected",
+                            fontSize = 13.sp,
+                            color = if (apiKey.isBlank()) Color(0xFFFFB74D) else Color(0xFF81C784)
+                        )
                     }
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(12.dp)).padding(12.dp).verticalScroll(rememberScrollState())) { Text(ans, fontSize = 15.sp) }
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = {
+                            apiKey = it
+                            prefs.edit().putString("gemini_api_key", it).apply()
+                        },
+                        placeholder = { Text("Paste Gemini API Key", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.width(260.dp)
+                    )
                 }
-                Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(modifier = Modifier.weight(0.9f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text("Focus Timer", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(String.format("%02d:%02d", sec / 60, sec % 60), fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { run = !run }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text(if (run) "Pause" else "Start") }
-                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { run = false; sec = 1500 }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Reset") }
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1.1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Spatial Notes", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).padding(10.dp)) {
-                                if (note.isEmpty()) Text("New note...", fontSize = 13.sp, color = Color(0x99FFFFFF))
-                                BasicTextField(value = note, onValueChange = { note = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
-                            }
-                            Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { if (note.isNotBlank()) { notes.add(0, note); note = "" } }.padding(10.dp)) { Text("Save") }
-                        }
-                        notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
-                    }
-                }
-            }
-        }
-             Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp)
-                .background(Color(0x44000000), RoundedCornerShape(50))
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(painter = painterResource(R.drawable.feeds), contentDescription = "Workspace")
-            Text("Study Hub", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        }
- 
-    }
-}
+
+                // Main Workspace Row
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
