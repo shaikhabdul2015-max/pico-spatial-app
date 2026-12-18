@@ -135,7 +135,6 @@ notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
 }
 }
 }
-}
 TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
 Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "Workspace") }, supportContent = { Text("Voice AI Hub") })
 }
