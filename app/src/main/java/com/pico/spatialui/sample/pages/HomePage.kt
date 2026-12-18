@@ -154,6 +154,25 @@ notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
                 Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { qIdx++; qFeedback = "Select an option!" }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Next", fontWeight = FontWeight.Bold) }
             }
         }
+    } else {
+        Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Study Progress & Saved Notes", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                if (notes.isNotEmpty()) {
+                    Box(modifier = Modifier.background(Color(0xFFD32F2F), RoundedCornerShape(8.dp)).clickable { notes.clear() }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("Clear Notes", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+            Text("Questions Attempted: $qIdx  |  Total Saved Notes: ${notes.size}", fontSize = 15.sp, color = Color(0xFF81C784))
+            if (notes.isEmpty()) {
+                Text("No saved notes yet. Add notes from the Voice AI Hub tab!", fontSize = 14.sp, color = Color(0xBBFFFFFF))
+            } else {
+                notes.forEachIndexed { i, item ->
+                    Box(modifier = Modifier.fillMaxWidth().background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                        Text("${i + 1}. $item", fontSize = 14.sp)
+                    }
+                }
+            }
+        }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(modifier = Modifier.background(if (tab == 0) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 0 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,6 +184,11 @@ notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
             Icon(painterResource(R.drawable.star), "Quiz")
             Spacer(modifier = Modifier.width(8.dp))
             Text("AI Quiz & Practice", fontWeight = FontWeight.Bold)
+        }
+        Row(modifier = Modifier.background(if (tab == 2) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 2 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.history), "Progress")
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Progress & Notes", fontWeight = FontWeight.Bold)
         }
     }
 }
