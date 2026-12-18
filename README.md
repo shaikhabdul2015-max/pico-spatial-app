@@ -19,10 +19,10 @@ An interactive Spatial UI learning & productivity workspace built for **PICO 4 /
 - **Build System:** Gradle & GitHub Actions CI/CD
 
 ## How to Test
-1. Download the latest `app-debug` artifact from the **[GitHub Actions Builds](https://github.com)**.
+1. Download the latest `app-debug` artifact from the **[GitHub Actions Builds](https://github.com/actions)**.
 2. Install the APK on a **PICO 4 / PICO 4 Ultra** headset or load it into the **PICO Emulator** via ADB (`adb install app-debug.apk`).
 3. Launch **PICO Spatial AI Study Hub** and use the bottom navigation bar to switch between **Voice AI Hub**, **AI Quiz & Practice**, and **Progress & Notes**.
 
 ## Quick Links for Judges
-- **Download Latest Pre-Built APK:** https://github.com
+- **Download Latest Pre-Built APK:** https://github.com/actions
 - **Source Code Repository:** https://github.com
