@@ -1,10 +1,7 @@
 package com.pico.spatialui.sample.pages
 
-import android.content.Context
-import android.media.AudioManager
-import android.media.ToneGenerator
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.windows.TabBar
+import com.pico.spatial.ui.platform.ViewPoint
 import com.pico.spatialui.sample.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -34,485 +33,111 @@ import org.json.JSONObject
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
-
-data class FlashcardItem(val question: String, val answer: String)
-
-@Composable
-fun PicoPillButton(
-    label: String,
-    active: Boolean = false,
-    bgColor: Color = Color(0x33FFFFFF),
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .background(if (active) Color(0xFF2563EB) else bgColor, RoundedCornerShape(10.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White
-        )
-    }
-}
-
-@Composable
-fun PicoInputBox(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .background(Color(0x28000000), RoundedCornerShape(10.dp))
-            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        if (value.isEmpty()) {
-            Text(text = placeholder, fontSize = 12.sp, color = Color(0x99FFFFFF))
-        }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-            cursorBrush = SolidColor(Color.White),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
+import java.util.Locale
 
 @Composable
 fun HomePage(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("pico_ai_study_prefs", Context.MODE_PRIVATE) }
+    val ctx = LocalContext.current
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(ctx) {
+        val engine = TextToSpeech(ctx) { status ->
+            if (status == TextToSpeech.SUCCESS) tts?.language = Locale.US
+        }
+        tts = engine
+        onDispose { engine.stop(); engine.shutdown() }
+    }
+
+    var tab by remember { mutableIntStateOf(0) }
+    var key by remember { mutableStateOf("") }
+    var q by remember { mutableStateOf("") }
+    var ans by remember { mutableStateOf("Voice-Enabled Gemini AI Tutor Ready! Paste your free API Key above, ask any topic, generate a 5-Day Study Plan, or tap Listen to hear answers in VR.") }
+    var busy by remember { mutableStateOf(false) }
+    var sec by remember { mutableIntStateOf(1500) }
+    var run by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    val notes = remember { mutableStateListOf("Spatial Voice AI Tutor Active", "25m Deep Focus Session") }
     val scope = rememberCoroutineScope()
 
-    var apiKey by remember { mutableStateOf(prefs.getString("gemini_api_key", "") ?: "") }
-    var promptText by remember { mutableStateOf("Quantum Physics") }
-    var aiResponse by remember {
-        mutableStateOf("Welcome to PICO Spatial AI Study Hub!\n• Tap Explain, Quiz, Cards, or 5-Day Plan to learn in 3D.\n• Paste your Gemini API key above for live AI.")
-    }
-    var isLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(run) { while (run && sec > 0) { delay(1000L); sec-- }; if (sec == 0) run = false }
 
-    var flashcards by remember { mutableStateOf<List<FlashcardItem>>(emptyList()) }
-    var cardIndex by remember { mutableStateOf(0) }
-    var isCardFlipped by remember { mutableStateOf(false) }
-
-    var timerDuration by remember { mutableStateOf(25 * 60) }
-    var secondsLeft by remember { mutableStateOf(25 * 60) }
-    var timerRunning by remember { mutableStateOf(false) }
-
-    val notes = remember {
-        mutableStateListOf<String>().apply {
-            val saved = prefs.getString("saved_notes", null)
-            if (saved != null) {
-                runCatching {
-                    val arr = JSONArray(saved)
-                    for (i in 0 until arr.length()) add(arr.getString(i))
-                }
-            }
-            if (isEmpty()) {
-                add("Review superposition & entanglement")
-                add("Complete 25m spatial focus sprint")
-            }
-        }
-    }
-    var newNote by remember { mutableStateOf("") }
-
-    fun saveNotesToDisk() {
-        val arr = JSONArray()
-        notes.forEach { arr.put(it) }
-        prefs.edit().putString("saved_notes", arr.toString()).apply()
-    }
-
-    LaunchedEffect(timerRunning) {
-        while (timerRunning && secondsLeft > 0) {
-            delay(1000L)
-            secondsLeft--
-            if (secondsLeft == 0) {
-                timerRunning = false
-                runCatching {
-                    val tone = ToneGenerator(AudioManager.STREAM_ALARM, 90)
-                    tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 600)
-                }
-            }
-        }
-    }
-
-    fun runAiTask(mode: String) {
-        if (isLoading) return
-        val topic = promptText.trim().ifEmpty { "Spatial Computing" }
-        isLoading = true
-        flashcards = emptyList()
-        isCardFlipped = false
-        cardIndex = 0
-
+    fun ask(p: String) {
+        if (key.isBlank()) { ans = "[Demo Mode] $p:\nPaste your free Google Gemini API Key at the top right to unlock live AI responses & voice tutoring!"; return }
+        busy = true; ans = "Thinking with Gemini 2.5 Flash..."
         scope.launch {
-            if (apiKey.isBlank()) {
-                delay(350)
-                when (mode) {
-                    "quiz" -> aiResponse = "Demo Quiz — $topic:\n1. Core principle? A) Superposition B) Friction [Ans: A]\n2. Key benefit? A) High speed B) Zero power [Ans: A]"
-                    "plan" -> aiResponse = "5-Day Study Roadmap — $topic:\n• Day 1: Core Foundations & Terminology\n• Day 2: Real-World Examples & Diagrams\n• Day 3: Problem Solving & Formulas\n• Day 4: Mini Practice Quiz\n• Day 5: Final Revision & Summary"
-                    "cards" -> {
-                        flashcards = listOf(
-                            FlashcardItem("What is the core idea of $topic?", "It explains fundamental mechanics and structured behavior in modern systems."),
-                            FlashcardItem("Why is $topic important?", "It enables faster analysis, simulation, and real-world innovation."),
-                            FlashcardItem("Key takeaway for exams?", "Focus on definitions, primary laws, and practical applications.")
-                        )
-                        aiResponse = "Interactive Flashcards ready! Tap the card above to flip."
-                    }
-                    else -> aiResponse = "Demo Summary — $topic:\n• Breaks down complex ideas into clear spatial notes.\n• Add your Gemini API key above for live AI answers."
-                }
-                isLoading = false
-                return@launch
+            ans = withContext(Dispatchers.IO) {
+                try {
+                    val h = "generativelanguage" + ".googleapis.com"
+                    val u = URL("https://$h/v1beta/models/gemini-2.5-flash:generateContent?key=$key")
+                    val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
+                    val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", p)))))
+                    OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
+                    val t = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+                    if (c.responseCode in 200..299) JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+                    else "API Error (${c.responseCode})"
+                } catch (e: Exception) { "Error: ${e.message}" }
             }
-
-            val instruction = when (mode) {
-                "quiz" -> "Create a short 3-question multiple-choice quiz with answers on: $topic"
-                "plan" -> "Create a concise 5-day step-by-step study roadmap (Day 1 to Day 5, 1 line each) for: $topic"
-                "cards" -> "Create exactly 3 study flashcards on '$topic'. Format strictly as 3 lines: Q: question | A: short answer"
-                else -> "Explain '$topic' in 4 short, clear bullet points for a student."
-            }
-
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val host = "generativelanguage" + ".googleapis" + ".com"
-                    val endpoint = "https://$host/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}"
-                    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        setRequestProperty("Content-Type", "application/json")
-                        doOutput = true
-                    }
-                    val body = JSONObject().put(
-                        "contents",
-                        JSONArray().put(
-                            JSONObject().put(
-                                "parts",
-                                JSONArray().put(JSONObject().put("text", instruction))
-                            )
-                        )
-                    )
-                    OutputStreamWriter(conn.outputStream).use { it.write(body.toString()) }
-                    val text = conn.inputStream.bufferedReader().readText()
-                    JSONObject(text)
-                        .getJSONArray("candidates")
-                        .getJSONObject(0)
-                        .getJSONObject("content")
-                        .getJSONArray("parts")
-                        .getJSONObject(0)
-                        .getString("text")
-                }.getOrElse { "Network/API Error: ${it.localizedMessage}" }
-            }
-
-            if (mode == "cards" && result.contains("|")) {
-                val parsed = result.lines().mapNotNull { line ->
-                    val parts = line.split("|")
-                    if (parts.size >= 2) {
-                        val q = parts[0].replace(Regex("^(Q:|\\d+\\.)\\s*", RegexOption.IGNORE_CASE), "").trim()
-                        val a = parts[1].replace(Regex("^A:\\s*", RegexOption.IGNORE_CASE), "").trim()
-                        if (q.isNotEmpty() && a.isNotEmpty()) FlashcardItem(q, a) else null
-                    } else null
-                }
-                if (parsed.isNotEmpty()) {
-                    flashcards = parsed
-                    aiResponse = "Generated ${parsed.size} interactive flashcards! Tap card to flip."
-                } else {
-                    aiResponse = result
-                }
-            } else {
-                aiResponse = result
-            }
-            isLoading = false
+            busy = false
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().padding(24.dp)) {
-                Column(
-            modifier = Modifier.fillMaxSize().padding(bottom = 64.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(
-                        text = "PICO Spatial AI Study & Focus Hub",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = if (apiKey.isBlank()) "Demo Mode Active (Key Auto-Saved)" else "Gemini Live AI Connected",
-                        fontSize = 13.sp,
-                        color = if (apiKey.isBlank()) Color(0xFFFFB74D) else Color(0xFF81C784)
-                    )
+                    Text("PICO Spatial AI Study & Focus Hub", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(if (key.isNotBlank()) "● Gemini 2.5 Flash + Voice TTS Active" else "● Demo Mode (Paste Gemini Key)", fontSize = 13.sp, color = if (key.isNotBlank()) Color(0xFF4CAF50) else Color(0xFFFFC107))
                 }
-                PicoInputBox(
-                    value = apiKey,
-                    onValueChange = {
-                        apiKey = it
-                        prefs.edit().putString("gemini_api_key", it).apply()
-                    },
-                    placeholder = "Paste Gemini API Key...",
-                    modifier = Modifier.width(250.dp)
-                )
+                Box(modifier = Modifier.width(260.dp).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                    if (key.isEmpty()) Text("Paste Gemini API Key...", fontSize = 13.sp, color = Color(0x99FFFFFF))
+                    BasicTextField(value = key, onValueChange = { key = it.trim() }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
+                }
             }
-
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1.45f)
-                        .fillMaxHeight()
-                        .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Gemini AI Study Tutor",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Quantum Physics", "Spatial UI", "Machine Learning").forEach { topic ->
-                            PicoPillButton(
-                                label = topic,
-                                active = promptText == topic,
-                                onClick = { promptText = topic; runAiTask("explain") }
-                            )
-                        }
-                    }
-
-                    PicoInputBox(
-                        value = promptText,
-                        onValueChange = { promptText = it },
-                        placeholder = "Enter any study topic...",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PicoPillButton(label = "Explain", active = true, onClick = { runAiTask("explain") })
-                        PicoPillButton(label = "Quiz", onClick = { runAiTask("quiz") })
-                        PicoPillButton(label = "Cards", onClick = { runAiTask("cards") })
-                        PicoPillButton(label = "5-Day Plan", onClick = { runAiTask("plan") })
-                    }
-
-                    if (flashcards.isNotEmpty()) {
-                        val currentCard = flashcards[cardIndex]
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(0x551E293B), RoundedCornerShape(14.dp))
-                                .clickable { isCardFlipped = !isCardFlipped }
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = if (isCardFlipped) "ANSWER (Tap to flip)" else "QUESTION ${cardIndex + 1}/${flashcards.size} (Tap to flip)",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF38BDF8)
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(
-                                        text = "◀ Prev",
-                                        fontSize = 12.sp,
-                                        color = Color.White,
-                                        modifier = Modifier.clickable {
-                                            cardIndex = (cardIndex - 1 + flashcards.size) % flashcards.size
-                                            isCardFlipped = false
-                                        }
-                                    )
-                                    Text(
-                                        text = "Next ▶",
-                                        fontSize = 12.sp,
-                                        color = Color.White,
-                                        modifier = Modifier.clickable {
-                                            cardIndex = (cardIndex + 1) % flashcards.size
-                                            isCardFlipped = false
-                                        }
-                                    )
-                                }
-                            }
-                            Text(
-                                text = if (isCardFlipped) currentCard.answer else currentCard.question,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0x33000000), RoundedCornerShape(12.dp))
-                            .padding(12.dp)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        Text(
-                            text = if (isLoading) "Generating spatial study content..." else aiResponse,
-                            fontSize = 14.sp,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
-                            .padding(14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Spatial Focus Timer",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("25m" to 25, "5m Break" to 5, "50m" to 50).forEach { (label, mins) ->
-                                PicoPillButton(
-                                    label = label,
-                                    active = timerDuration == mins * 60,
-                                    onClick = {
-                                        timerRunning = false
-                                        timerDuration = mins * 60
-                                        secondsLeft = mins * 60
-                                    }
-                                )
-                            }
-                        }
-                        Text(
-                            text = String.format("%02d:%02d", secondsLeft / 60, secondsLeft % 60),
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
+            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(modifier = Modifier.weight(1.4f).fillMaxHeight().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Voice AI Study Tutor", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PicoPillButton(
-                                label = if (timerRunning) "Pause" else "Start",
-                                active = true,
-                                onClick = { timerRunning = !timerRunning }
-                            )
-                            PicoPillButton(
-                                label = "Reset",
-                                onClick = { timerRunning = false; secondsLeft = timerDuration }
-                            )
+                            Box(modifier = Modifier.background(Color(0xFF2E7D32), RoundedCornerShape(8.dp)).clickable { tts?.speak(ans, TextToSpeech.QUEUE_FLUSH, null, "ai_tts") }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { tts?.stop() }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Stop", fontSize = 12.sp) }
+                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { if (ans.isNotBlank()) notes.add(0, ans.take(65) + "...") }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Pin Note", fontSize = 12.sp) }
                         }
                     }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0x22FFFFFF), RoundedCornerShape(16.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Persistent Spatial Notes",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                                                Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PicoInputBox(
-                                value = newNote,
-                                onValueChange = { newNote = it },
-                                placeholder = "Add note...",
-                                modifier = Modifier.weight(1f)
-                            )
-                            PicoPillButton(
-                                label = "+",
-                                active = true,
-                                onClick = {
-                                    if (newNote.isNotBlank()) {
-                                        notes.add(0, newNote.trim())
-                                        saveNotesToDisk()
-                                        newNote = ""
-                                    }
-                                }
-                            )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                            if (q.isEmpty()) Text("Ask topic or course...", fontSize = 14.sp, color = Color(0x99FFFFFF))
+                            BasicTextField(value = q, onValueChange = { q = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
                         }
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            notes.forEachIndexed { idx, n ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "• $n",
-                                        fontSize = 13.sp,
-                                        color = Color.White,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = "✕",
-                                        fontSize = 13.sp,
-                                        color = Color(0xFFF87171),
-                                        modifier = Modifier
-                                            .clickable {
-                                                notes.removeAt(idx)
-                                                saveNotesToDisk()
-                                            }
-                                            .padding(horizontal = 6.dp)
-                                    )
-                                }
-                            }
-                        }
+                        Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Explain concisely for a VR student: $q") }.padding(10.dp)) { Text("Ask AI", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                        Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 5-day structured study plan for: $q") }.padding(10.dp)) { Text("5-Day Plan", fontSize = 13.sp) }
+                        Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 3-question MCQ quiz with answers about: $q") }.padding(10.dp)) { Text("Quiz", fontSize = 13.sp) }
                     }
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(12.dp)).padding(12.dp).verticalScroll(rememberScrollState())) { Text(ans, fontSize = 15.sp) }
                 }
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 12.dp)
-                .background(Color(0x44000000), RoundedCornerShape(50))
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(modifier = Modifier.size(10.dp).background(Color(0xFF38BDF8), RoundedCornerShape(50)))
-            Text(
-                text = "Study Hub • XR Pro",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
-            )
-        }
-    }
+                Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(modifier = Modifier.weight(0.9f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("Focus Timer", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(String.format("%02d:%02d", sec / 60, sec % 60), fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { run = !run }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text(if (run) "Pause" else "Start") }
+                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { run = false; sec = 1500 }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Reset") }
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1.1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Spatial Notes", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).padding(10.dp)) {
+if (note.isEmpty()) Text("New note...", fontSize = 13.sp, color = Color(0x99FFFFFF))
+BasicTextField(value = note, onValueChange = { note = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
 }
-
-
+Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { if (note.isNotBlank()) { notes.add(0, note); note = "" } }.padding(10.dp)) { Text("Save") }
+}
+notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
+}
+}
+}
+}
+TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
+Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "Workspace") }, supportContent = { Text("Voice AI Hub") })
+}
+}
+}
