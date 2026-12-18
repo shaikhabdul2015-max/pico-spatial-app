@@ -1,24 +1,28 @@
-# PICO Spatial AI Study & Focus Hub
+# PICO Spatial AI Study Hub
 
-An immersive spatial productivity and learning workspace built for **PICO OS** using the **PICO Spatial UI SDK** (Android/Kotlin) for the **Build with AI - PICO Space Program**.
+An interactive Spatial UI learning & productivity workspace built for **PICO 4 / PICO 4 Ultra** using the **PICO Spatial UI SDK** and **Jetpack Compose**.
 
-## Key Features
-- **AI Concept Explainer:** Interactive spatial panel where users can explore core concepts or type custom queries to generate concise study summaries.
-- **Spatial Pomodoro Focus Timer:** Floating 25-minute focus timer with Start, Pause, and Reset controls designed for distraction-free study sessions in XR.
-- **Quick Spatial Notes:** Persistent floating noteboard to capture and organize key takeaways while studying in a spatial environment.
-- **PICO Spatial TabBar Navigation:** Seamless switching between floating views anchored to user viewpoints.
+## Key Features (3 Spatial Tabs)
+1. **Voice AI Hub (`Tab 1`):**
+   - **Gemini 2.5 Flash AI Tutor:** Ask study questions and get instant spatial answers (with built-in Demo Mode fallback).
+   - **Voice TTS Integration:** Listen to AI explanations hands-free with `Listen` and `Stop` controls.
+   - **5-Day Study Plan & Quick Notes:** Structured daily learning roadmap with instant note pinning.
+2. **AI Quiz & Practice (`Tab 2`):**
+   - Interactive Spatial UI multiple-choice quiz with instant answer validation and `Listen` voice question playback.
+3. **Progress & Notes (`Tab 3`):**
+   - Real-time study progress tracker showing attempted questions, total saved notes, and one-tap note management.
 
 ## Tech Stack
 - **Language:** Kotlin (Jetpack Compose)
-- **SDK:** PICO Spatial UI SDK (`com.pico.spatial.ui`)
+- **SDK:** PICO Spatial UI SDK (`com.pico.spatial.ui`) & Android Text-To-Speech (TTS)
+- **AI Engine:** Google Gemini 2.5 Flash API
 - **Build System:** Gradle & GitHub Actions CI/CD
 
 ## How to Test
-1. Download `app-debug.apk` from the latest GitHub Actions build artifact or Devpost submission.
-2. Install the APK on a **PICO 4 / PICO 4 Ultra** headset or load it into the official **PICO Emulator** via ADB (`adb install app-debug.apk`).
-3. Launch **PICO AI Study Hub** and use the floating left/front TabBar to switch between **AI Study Tutor**, **Focus Timer**, and **Spatial Notes**.
-4. ## 🔗 Quick Links for Judges
+1. Download the latest `app-debug` artifact from the **[GitHub Actions Builds](https://github.com)**.
+2. Install the APK on a **PICO 4 / PICO 4 Ultra** headset or load it into the **PICO Emulator** via ADB (`adb install app-debug.apk`).
+3. Launch **PICO Spatial AI Study Hub** and use the bottom navigation bar to switch between **Voice AI Hub**, **AI Quiz & Practice**, and **Progress & Notes**.
 
-- **Download Pre-Built APK:** https://github.com/shaikhabdul2015-max/pico-spatial-app/actions
-- **Live Demo Video:** (यहाँ अपना YouTube या Google Drive वीडियो लिंक पेस्ट करें)
-
+## Quick Links for Judges
+- **Download Latest Pre-Built APK:** https://github.com
+- **Source Code Repository:** https://github.com
