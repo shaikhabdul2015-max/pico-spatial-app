@@ -1,5 +1,4 @@
 package com.pico.spatialui.sample.pages
-
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,7 +33,6 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
-
 @Composable
 fun HomePage(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -46,7 +44,6 @@ fun HomePage(modifier: Modifier = Modifier) {
         tts = engine
         onDispose { engine.stop(); engine.shutdown() }
     }
-
     var tab by remember { mutableIntStateOf(0) }
     var key by remember { mutableStateOf("") }
     var q by remember { mutableStateOf("") }
@@ -57,9 +54,7 @@ fun HomePage(modifier: Modifier = Modifier) {
     var note by remember { mutableStateOf("") }
     val notes = remember { mutableStateListOf("Spatial Voice AI Tutor Active", "25m Deep Focus Session") }
     val scope = rememberCoroutineScope()
-
     LaunchedEffect(run) { while (run && sec > 0) { delay(1000L); sec-- }; if (sec == 0) run = false }
-
     fun ask(p: String) {
         if (key.isBlank()) { ans = "[Demo Mode] $p:\nPaste your free Google Gemini API Key at the top right to unlock live AI responses & voice tutoring!"; return }
         busy = true; ans = "Thinking with Gemini 2.5 Flash..."
@@ -79,7 +74,6 @@ fun HomePage(modifier: Modifier = Modifier) {
             busy = false
         }
     }
-
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -134,11 +128,8 @@ Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).
 notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
 }
 }
-}
 TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
 Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "Workspace") }, supportContent = { Text("Voice AI Hub") })
 }
 }
-}
-
 }
