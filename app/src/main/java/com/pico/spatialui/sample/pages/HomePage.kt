@@ -131,7 +131,7 @@ Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).
 notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
 }
 }
-    else {
+    if (tab == 1) {
         val quiz = listOf(
             Triple("1. Which SDK powers Spatial UI on PICO?", listOf("PICO Spatial UI Compose", "UIKit", "SwiftUI"), 0),
             Triple("2. What does TTS stand for?", listOf("Text-To-Speech", "Time-To-Study", "Tap-To-Save"), 0),
@@ -154,7 +154,7 @@ notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
                 Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { qIdx++; qFeedback = "Select an option!" }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Next", fontWeight = FontWeight.Bold) }
             }
         }
-    else {
+    if (tab == 2) {
         Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Study Progress & Saved Notes", fontSize = 20.sp, fontWeight = FontWeight.Bold)
