@@ -45,6 +45,8 @@ fun HomePage(modifier: Modifier = Modifier) {
         onDispose { engine.stop(); engine.shutdown() }
     }
     var tab by remember { mutableIntStateOf(0) }
+    var qIdx by remember { mutableIntStateOf(0) }
+    var qFeedback by remember { mutableStateOf("Select an option!") }
     var key by remember { mutableStateOf("") }
     var q by remember { mutableStateOf("") }
     var ans by remember { mutableStateOf("Voice-Enabled Gemini AI Tutor Ready! Paste your free API Key above, ask any topic, generate a 5-Day Study Plan, or tap Listen to hear answers in VR.") }
@@ -86,7 +88,8 @@ fun HomePage(modifier: Modifier = Modifier) {
                     BasicTextField(value = key, onValueChange = { key = it.trim() }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
                 }
             }
-            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (tab == 0) {
+        Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(modifier = Modifier.weight(1.4f).fillMaxHeight().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Voice AI Study Tutor", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -128,11 +131,42 @@ Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).
 notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
 }
 }
-Row(modifier = Modifier.padding(8.dp).clickable { tab = 0 }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-Icon(painterResource(R.drawable.feeds), "Workspace")
-Spacer(modifier = Modifier.width(8.dp))
-Text("Voice AI Hub")
-}
+    } else {
+        val quiz = listOf(
+            Triple("1. Which SDK powers Spatial UI on PICO?", listOf("PICO Spatial UI Compose", "UIKit", "SwiftUI"), 0),
+            Triple("2. What does TTS stand for?", listOf("Text-To-Speech", "Time-To-Study", "Tap-To-Save"), 0),
+            Triple("3. Which model powers fast AI responses?", listOf("Gemini 1.0", "Gemini 2.5 Flash", "Gemini Nano"), 1)
+        )
+        val cur = quiz[qIdx % quiz.size]
+        Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("AI Spatial Quiz & Practice", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Box(modifier = Modifier.background(Color(0xFF2E7D32), RoundedCornerShape(8.dp)).clickable { tts?.speak(cur.first, TextToSpeech.QUEUE_FLUSH, null, "quiz_tts") }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            }
+            Text(cur.first, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            cur.second.forEachIndexed { idx, opt ->
+                Box(modifier = Modifier.fillMaxWidth().background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable {
+                    qFeedback = if (idx == cur.third) "Correct! Well done." else "Incorrect. Answer: " + cur.second[cur.third]
+                }.padding(12.dp)) { Text(opt, fontSize = 15.sp) }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(qFeedback, fontSize = 14.sp, color = Color(0xFFFFF176))
+                Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { qIdx++; qFeedback = "Select an option!" }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Next", fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(modifier = Modifier.background(if (tab == 0) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 0 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.feeds), "Workspace")
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Voice AI Hub", fontWeight = FontWeight.Bold)
+        }
+        Row(modifier = Modifier.background(if (tab == 1) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 1 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.star), "Quiz")
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("AI Quiz & Practice", fontWeight = FontWeight.Bold)
+        }
+    }
 }
 }
     }
