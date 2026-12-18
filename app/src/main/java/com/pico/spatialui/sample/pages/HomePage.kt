@@ -1,4 +1,9 @@
 package com.pico.spatialui.sample.pages
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +52,27 @@ fun HomePage(modifier: Modifier = Modifier) {
     var tab by remember { mutableStateOf(0) }
     var qIdx by remember { mutableStateOf(0) }
     var qFeedback by remember { mutableStateOf("Select an option!") }
+    var quizTopic by remember { mutableStateOf("") }
+    var aiQuizText by remember { mutableStateOf("") }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                if (tab == 1) quizTopic = spoken else q = spoken
+            }
+        }
+    }
+    fun startVoiceInput() {
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your topic or question...")
+            }
+            voiceLauncher.launch(intent)
+        } catch (e: Exception) {
+            qFeedback = "Voice input unavailable on this device"
+        }
+    }
     var key by remember { mutableStateOf("") }
     var q by remember { mutableStateOf("") }
     var ans by remember { mutableStateOf("Voice-Enabled Gemini AI Tutor Ready! Paste your free API Key above, ask any topic, generate a 5-Day Study Plan, or tap Listen to hear answers in VR.") }
@@ -104,7 +130,8 @@ fun HomePage(modifier: Modifier = Modifier) {
                             if (q.isEmpty()) Text("Ask topic or course...", fontSize = 14.sp, color = Color(0x99FFFFFF))
                             BasicTextField(value = q, onValueChange = { q = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
                         }
-                        Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Explain concisely for a VR student: $q") }.padding(10.dp)) { Text("Ask AI", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                        Box(modifier = Modifier.background(Color(0xFFE65100), RoundedCornerShape(10.dp)).clickable { startVoiceInput() }.padding(10.dp)) { Text("🎤 Mic", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Explain concisely for a VR student: $q") }.padding(10.dp)) { Text("Ask AI", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 5-day structured study plan for: $q") }.padding(10.dp)) { Text("5-Day Plan", fontSize = 13.sp) }
                         Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 3-question MCQ quiz with answers about: $q") }.padding(10.dp)) { Text("Quiz", fontSize = 13.sp) }
                     }
@@ -140,8 +167,27 @@ notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
         val cur = quiz[qIdx % quiz.size]
         Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("AI Spatial Quiz & Practice", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Column {
+                    Text("AI Spatial Quiz & Practice", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Enter or speak any topic to generate a live AI quiz!", fontSize = 12.sp, color = Color(0xCCFFFFFF))
+                }
                 Box(modifier = Modifier.background(Color(0xFF2E7D32), RoundedCornerShape(8.dp)).clickable { tts?.speak(cur.first, TextToSpeech.QUEUE_FLUSH, null, "quiz_tts") }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                    if (quizTopic.isEmpty()) Text("Type or speak topic for AI Quiz...", fontSize = 13.sp, color = Color(0x99FFFFFF))
+                    BasicTextField(value = quizTopic, onValueChange = { quizTopic = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
+                }
+                Box(modifier = Modifier.background(Color(0xFFE65100), RoundedCornerShape(10.dp)).clickable { startVoiceInput() }.padding(10.dp)) { Text("🎤", fontSize = 13.sp) }
+                Box(modifier = Modifier.background(Color(0xFF7B1FA2), RoundedCornerShape(10.dp)).clickable {
+                    if (!busy && quizTopic.isNotBlank()) {
+                        ask("Generate a 3-question multiple-choice quiz with answers on: $quizTopic")
+                        aiQuizText = "Generating live AI quiz for '$quizTopic' — check Voice AI Hub response or practice below!"
+                    }
+                }.padding(10.dp)) { Text("Generate AI Quiz", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            }
+            if (aiQuizText.isNotEmpty()) {
+                Text(aiQuizText, fontSize = 13.sp, color = Color(0xFF81C784))
             }
             Text(cur.first, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             cur.second.forEachIndexed { idx, opt ->
