@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.windows.TabBar
-import com.pico.spatial.ui.design.windows.Item
 import com.pico.spatial.ui.platform.ViewPoint
 import com.pico.spatialui.sample.R
 import kotlinx.coroutines.Dispatchers
@@ -129,8 +128,10 @@ Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).
 notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
 }
 }
-TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
-Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "Workspace") }, supportContent = { Text("Voice AI Hub") })
+Row(modifier = Modifier.padding(8.dp).clickable { tab = 0 }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+Icon(painterResource(R.drawable.feeds), "Workspace")
+Spacer(modifier = Modifier.width(8.dp))
+Text("Voice AI Hub")
 }
 }
 }
