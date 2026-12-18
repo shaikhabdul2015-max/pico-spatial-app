@@ -44,8 +44,8 @@ fun HomePage(modifier: Modifier = Modifier) {
         tts = engine
         onDispose { engine.stop(); engine.shutdown() }
     }
-    var tab by remember { mutableIntStateOf(0) }
-    var qIdx by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableStateOf(0) }
+    var qIdx by remember { mutableStateOf(0) }
     var qFeedback by remember { mutableStateOf("Select an option!") }
     var key by remember { mutableStateOf("") }
     var q by remember { mutableStateOf("") }
