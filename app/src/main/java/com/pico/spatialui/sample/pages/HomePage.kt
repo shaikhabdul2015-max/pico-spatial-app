@@ -172,17 +172,11 @@ Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text(if (f) "ANSWER" else "CARD ${i + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBBDEFB))
 Spacer(Modifier.height(10.dp))
 Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
-}
-}
-}
-}
-}
-}
-TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
-listOf(Triple(R.drawable.feeds, "AI Workspace", 0), Triple(R.drawable.search, "3D Flashcards", 1)).forEach { (icon, label, i) ->
-Item(selected = (tab == i), onClick = { tab = i }, mainContent = { Icon(painterResource(icon), label) }, supportContent = { Text(label) })
-}
-}
-}
-}
+            }
+        }
+        TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
+            Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "AI Workspace") }, supportContent = { Text("AI Workspace") })
+            Item(selected = (tab == 1), onClick = { tab = 1 }, mainContent = { Icon(painterResource(R.drawable.search), "3D Flashcards") }, supportContent = { Text("3D Flashcards") })
+        }
+    }
 }
