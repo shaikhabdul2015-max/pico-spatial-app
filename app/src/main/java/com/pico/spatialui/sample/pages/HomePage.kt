@@ -182,9 +182,10 @@ Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
             }
         }
         }
-        TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
-            Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "AI Workspace") }, supportContent = { Text("AI Workspace") })
-            Item(selected = (tab == 1), onClick = { tab = 1 }, mainContent = { Icon(painterResource(R.drawable.search), "3D Flashcards") }, supportContent = { Text("3D Flashcards") })
-        }
     }
+}
+}
+    }
+}
+}
 }
