@@ -1,6 +1,10 @@
 package com.pico.spatialui.sample.pages
 
-import android.content.Context
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
@@ -172,8 +175,8 @@ Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text(if (f) "ANSWER" else "CARD ${i + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBBDEFB))
 Spacer(Modifier.height(10.dp))
 Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
+                }
             }
-        }
         }
         TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
             Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "AI Workspace") }, supportContent = { Text("AI Workspace") })
