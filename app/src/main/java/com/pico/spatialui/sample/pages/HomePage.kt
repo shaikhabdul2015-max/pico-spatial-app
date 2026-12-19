@@ -112,7 +112,7 @@ fun HomePage(modifier: Modifier = Modifier) {
             }
             if (tab == 0) {
                 Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Spatial3DLabPanel(onExplainModel = { m -> q = m; ask("Explain the 3D structure of $m concisely for a VR student:") }, modifier = Modifier.weight(1.05f).fillMaxHeight())
+                    Spatial3DLabPanel(onSimulatePhysics = { m, st -> q = "$m ($st)"; ask("As an AI 3D Physics Controller, explain what happens physically to $m in state: $st in 3 concise bullet points:") }, modifier = Modifier.weight(1.05f).fillMaxHeight())
                     Column(modifier = Modifier.weight(1.4f).fillMaxHeight().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Voice & Context AI Tutor", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
