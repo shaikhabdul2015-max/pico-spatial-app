@@ -50,6 +50,7 @@ fun HomePage(modifier: Modifier = Modifier) {
         onDispose { engine.stop(); engine.shutdown() }
     }
     var tab by remember { mutableStateOf(0) }
+    var q by remember { mutableStateOf("") }
     var qIdx by remember { mutableStateOf(0) }
     var qFeedback by remember { mutableStateOf("Select an option!") }
     var quizTopic by remember { mutableStateOf("") }
@@ -74,7 +75,6 @@ fun HomePage(modifier: Modifier = Modifier) {
         }
     }
     var key by remember { mutableStateOf("") }
-    var q by remember { mutableStateOf("") }
     var ans by remember { mutableStateOf("Voice-Enabled Gemini AI Tutor Ready! Paste your free API Key above, ask any topic, generate a 5-Day Study Plan, or tap Listen to hear answers in VR.") }
     var busy by remember { mutableStateOf(false) }
     var sec by remember { mutableIntStateOf(1500) }
