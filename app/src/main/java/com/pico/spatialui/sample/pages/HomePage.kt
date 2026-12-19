@@ -90,7 +90,7 @@ fun HomePage(modifier: Modifier = Modifier) {
             ans = withContext(Dispatchers.IO) {
                 try {
                     val h = "generativelanguage" + ".googleapis.com"
-                    val u = URL("https://$h/v1beta/models/gemini-2.5-flash:generateContent?key=$key")
+                    val u = URL("https://$h/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$key")
                     val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
                     val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", p)))))
                     OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
