@@ -2,7 +2,8 @@
 
 An immersive, voice-enabled Spatial Computing learning workspace built natively for **PICO OS XR** using **Kotlin**, **Jetpack Compose**, **PICO Spatial UI SDK**, and **Google Gemini 3.5 Flash Lite**.
 
-## Key Spatial & AI Features
+## Key Spatial ## Key Spatial & AI Features AI Features
+- **Interactive 3D Spatial Models (`3D Lab`):** Rotate 360° and inspect 3D Quantum Atom, 3D Solar System, and 3D DNA Double Helix models with live Gemini AI explanations.
 - **Context-Aware Study AI (`Ask From Notes`):** Analyzes your saved study notes to generate concise summaries and targeted exam questions.
 - **3D Interactive AI Flashcards:** Generates study flashcards directly from your notes with tap-to-flip spatial cards.
 - **Hands-Free Voice AI Tutor (`Text-to-Speech`):** Listen to AI explanations and study plans directly inside VR without reading long walls of text.
