@@ -1,9 +1,5 @@
 package com.pico.spatialui.sample.pages
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
@@ -38,208 +35,149 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+
 @Composable
 fun HomePage(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(ctx) {
-        val engine = TextToSpeech(ctx) { status ->
-            if (status == TextToSpeech.SUCCESS) tts?.language = Locale.US
-        }
+        val engine = TextToSpeech(ctx) { if (it == TextToSpeech.SUCCESS) tts?.language = Locale.US }
         tts = engine
         onDispose { engine.stop(); engine.shutdown() }
     }
-    var tab by remember { mutableStateOf(0) }
-    var q by remember { mutableStateOf("") }
-    var qIdx by remember { mutableStateOf(0) }
-    var qFeedback by remember { mutableStateOf("Select an option!") }
-    var quizTopic by remember { mutableStateOf("") }
-    var aiQuizText by remember { mutableStateOf("") }
-    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == Activity.RESULT_OK) {
-            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) {
-                if (tab == 1) quizTopic = spoken else q = spoken
-            }
-        }
-    }
-    fun startVoiceInput() {
-        try {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your topic or question...")
-            }
-            voiceLauncher.launch(intent)
-        } catch (e: Exception) {
-            qFeedback = "Voice input unavailable on this device"
-        }
-    }
+
+    var tab by remember { mutableIntStateOf(0) }
     var key by remember { mutableStateOf("") }
-    var ans by remember { mutableStateOf("Voice-Enabled Gemini AI Tutor Ready! Paste your free API Key above, ask any topic, generate a 5-Day Study Plan, or tap Listen to hear answers in VR.") }
+    var q by remember { mutableStateOf("") }
+    var ans by remember { mutableStateOf("Context-Aware Gemini 3.5 Tutor Ready! Paste your API Key, add your own study notes on the right, and ask AI to quiz or summarize directly from your notes!") }
     var busy by remember { mutableStateOf(false) }
     var sec by remember { mutableIntStateOf(1500) }
     var run by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    val notes = remember { mutableStateListOf("Spatial Voice AI Tutor Active", "25m Deep Focus Session") }
+    val notes = remember { mutableStateListOf("Spatial computing blends 3D virtual objects with the real world.", "Pomodoro technique uses 25-minute deep focus intervals.") }
+    val cards = remember { mutableStateListOf("What is Spatial Computing?" to "Blending 3D content into physical reality.", "Why Context-Aware AI?" to "Answers strictly from your own study notes.", "How does Voice TTS help?" to "Hands-free audio learning inside VR.") }
+    val flipped = remember { mutableStateMapOf<Int, Boolean>() }
     val scope = rememberCoroutineScope()
+
     LaunchedEffect(run) { while (run && sec > 0) { delay(1000L); sec-- }; if (sec == 0) run = false }
-    fun ask(p: String) {
-        if (key.isBlank()) { ans = "[Demo Mode] $p:\nPaste your free Google Gemini API Key at the top right to unlock live AI responses & voice tutoring!"; return }
-        busy = true; ans = "Thinking with Gemini 2.5 Flash..."
-        scope.launch {
-            ans = withContext(Dispatchers.IO) {
-                try {
-                    val h = "generativelanguage" + ".googleapis.com"
-                    val u = URL("https://$h/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$key")
-                    val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
-                    val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", p)))))
-                    OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
-                    val t = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
-                    if (c.responseCode in 200..299) JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-                    else "API Error (${c.responseCode})"
-                } catch (e: Exception) { "Error: ${e.message}" }
-            }
-            busy = false
-        }
+
+    suspend fun callGemini(prompt: String): String = withContext(Dispatchers.IO) {
+        try {
+            val h = "generativelanguage" + ".googleapis.com"
+            val u = URL("https://$h/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$key")
+            val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
+            val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+            OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
+            val t = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+            if (c.responseCode in 200..299) JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+            else "API Error (${c.responseCode})"
+        } catch (e: Exception) { "Error: ${e.message}" }
     }
+
+    fun ask(p: String) {
+        if (key.isBlank()) { ans = "[Demo Mode] Paste Gemini API Key above to unlock Context-Aware AI & 3D Flashcards!"; return }
+        busy = true; ans = "Analyzing with Gemini 3.5 Flash Lite..."
+        scope.launch { ans = callGemini(p); busy = false }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text("PICO Spatial AI Study & Focus Hub", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text(if (key.isNotBlank()) "● Gemini 2.5 Flash + Voice TTS Active" else "● Demo Mode (Paste Gemini Key)", fontSize = 13.sp, color = if (key.isNotBlank()) Color(0xFF4CAF50) else Color(0xFFFFC107))
+                    Text("PICO Spatial AI Study & Focus Hub", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(if (key.isNotBlank()) "● Gemini 3.5 Context-Aware AI + Voice Live" else "● Demo Mode (Paste Gemini Key)", fontSize = 12.sp, color = if (key.isNotBlank()) Color(0xFF4CAF50) else Color(0xFFFFC107))
                 }
-                Box(modifier = Modifier.width(260.dp).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                Box(modifier = Modifier.width(250.dp).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
                     if (key.isEmpty()) Text("Paste Gemini API Key...", fontSize = 13.sp, color = Color(0x99FFFFFF))
                     BasicTextField(value = key, onValueChange = { key = it.trim() }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
                 }
             }
             if (tab == 0) {
-        Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(modifier = Modifier.weight(1.4f).fillMaxHeight().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Voice AI Study Tutor", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(modifier = Modifier.weight(1.4f).fillMaxHeight().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Context-Aware AI Tutor", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(modifier = Modifier.background(Color(0xFF2E7D32), RoundedCornerShape(8.dp)).clickable { tts?.speak(ans, TextToSpeech.QUEUE_FLUSH, null, "tts") }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                                Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { tts?.stop() }.padding(horizontal = 8.dp, vertical = 6.dp)) { Text("Stop", fontSize = 12.sp) }
+                                Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { if (ans.isNotBlank()) notes.add(0, ans.take(70) + "...") }.padding(horizontal = 8.dp, vertical = 6.dp)) { Text("Pin", fontSize = 12.sp) }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(modifier = Modifier.background(Color(0xFF6A1B9A), RoundedCornerShape(8.dp)).clickable {
+                                if (!busy) ask("Based ONLY on these student notes:\n${notes.joinToString("\n")}\nCreate a 3-point summary and 2 exam questions.")
+                            }.padding(horizontal = 10.dp, vertical = 7.dp)) { Text("Ask From My Notes", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable {
+                                if (!busy && q.isNotBlank()) ask("Create a 5-day structured study plan for: $q")
+                            }.padding(horizontal = 10.dp, vertical = 7.dp)) { Text("5-Day Plan", fontSize = 12.sp) }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(modifier = Modifier.background(Color(0xFF2E7D32), RoundedCornerShape(8.dp)).clickable { tts?.speak(ans, TextToSpeech.QUEUE_FLUSH, null, "ai_tts") }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { tts?.stop() }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Stop", fontSize = 12.sp) }
-                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { if (ans.isNotBlank()) notes.add(0, ans.take(65) + "...") }.padding(horizontal = 10.dp, vertical = 6.dp)) { Text("Pin Note", fontSize = 12.sp) }
+                            Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                                if (q.isEmpty()) Text("Ask topic or question...", fontSize = 13.sp, color = Color(0x99FFFFFF))
+                                BasicTextField(value = q, onValueChange = { q = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
+                            }
+                            Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Explain concisely for VR student: $q") }.padding(10.dp)) { Text("Ask AI", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         }
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(12.dp)).padding(12.dp).verticalScroll(rememberScrollState())) { Text(ans, fontSize = 14.sp) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                            if (q.isEmpty()) Text("Ask topic or course...", fontSize = 14.sp, color = Color(0x99FFFFFF))
-                            BasicTextField(value = q, onValueChange = { q = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
-                        }
-                        Box(modifier = Modifier.background(Color(0xFFE65100), RoundedCornerShape(10.dp)).clickable { startVoiceInput() }.padding(10.dp)) { Text("🎤 Mic", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                    Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Explain concisely for a VR student: $q") }.padding(10.dp)) { Text("Ask AI", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                        Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 5-day structured study plan for: $q") }.padding(10.dp)) { Text("5-Day Plan", fontSize = 13.sp) }
-                        Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable { if (!busy && q.isNotBlank()) ask("Create a 3-question MCQ quiz with answers about: $q") }.padding(10.dp)) { Text("Quiz", fontSize = 13.sp) }
-                    }
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(12.dp)).padding(12.dp).verticalScroll(rememberScrollState())) { Text(ans, fontSize = 15.sp) }
-                }
-                Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(modifier = Modifier.weight(0.9f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text("Focus Timer", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(String.format("%02d:%02d", sec / 60, sec % 60), fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { run = !run }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text(if (run) "Pause" else "Start") }
-                            Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { run = false; sec = 1500 }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Reset") }
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1.1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Spatial Notes", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).padding(10.dp)) {
-if (note.isEmpty()) Text("New note...", fontSize = 13.sp, color = Color(0x99FFFFFF))
-BasicTextField(value = note, onValueChange = { note = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 13.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
-}
-Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { if (note.isNotBlank()) { notes.add(0, note); note = "" } }.padding(10.dp)) { Text("Save") }
-}
-notes.take(4).forEach { n -> Text("• $n", fontSize = 13.sp) }
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(modifier = Modifier.weight(0.85f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text("Focus Timer", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(String.format("%02d:%02d", sec / 60, sec % 60), fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { run = !run }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text(if (run) "Pause" else "Start", fontSize = 12.sp) }
+Box(modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).clickable { run = false; sec = 1500 }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("Reset", fontSize = 12.sp) }
 }
 }
-    if (tab == 1) {
-        val quiz = listOf(
-            Triple("1. Which SDK powers Spatial UI on PICO?", listOf("PICO Spatial UI Compose", "UIKit", "SwiftUI"), 0),
-            Triple("2. What does TTS stand for?", listOf("Text-To-Speech", "Time-To-Study", "Tap-To-Save"), 0),
-            Triple("3. Which model powers fast AI responses?", listOf("Gemini 1.0", "Gemini 2.5 Flash", "Gemini Nano"), 1)
-        )
-        val cur = quiz[qIdx % quiz.size]
-        Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("AI Spatial Quiz & Practice", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Enter or speak any topic to generate a live AI quiz!", fontSize = 12.sp, color = Color(0xCCFFFFFF))
-                }
-                Box(modifier = Modifier.background(Color(0xFF2E7D32), RoundedCornerShape(8.dp)).clickable { tts?.speak(cur.first, TextToSpeech.QUEUE_FLUSH, null, "quiz_tts") }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                    if (quizTopic.isEmpty()) Text("Type or speak topic for AI Quiz...", fontSize = 13.sp, color = Color(0x99FFFFFF))
-                    BasicTextField(value = quizTopic, onValueChange = { quizTopic = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
-                }
-                Box(modifier = Modifier.background(Color(0xFFE65100), RoundedCornerShape(10.dp)).clickable { startVoiceInput() }.padding(10.dp)) { Text("🎤", fontSize = 13.sp) }
-                Box(modifier = Modifier.background(Color(0xFF7B1FA2), RoundedCornerShape(10.dp)).clickable {
-                    if (!busy && quizTopic.isNotBlank()) {
-                        ask("Generate a 3-question multiple-choice quiz with answers on: $quizTopic")
-                        aiQuizText = "Generating live AI quiz for '$quizTopic' — check Voice AI Hub response or practice below!"
-                    }
-                }.padding(10.dp)) { Text("Generate AI Quiz", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-            }
-            if (aiQuizText.isNotEmpty()) {
-                Text(aiQuizText, fontSize = 13.sp, color = Color(0xFF81C784))
-            }
-            Text(cur.first, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            cur.second.forEachIndexed { idx, opt ->
-                Box(modifier = Modifier.fillMaxWidth().background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).clickable {
-                    qFeedback = if (idx == cur.third) "Correct! Well done." else "Incorrect. Answer: " + cur.second[cur.third]
-                }.padding(12.dp)) { Text(opt, fontSize = 15.sp) }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(qFeedback, fontSize = 14.sp, color = Color(0xFFFFF176))
-                Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { qIdx++; qFeedback = "Select an option!" }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Next", fontWeight = FontWeight.Bold) }
-            }
-        }
-    if (tab == 2) {
-        Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Study Progress & Saved Notes", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                if (notes.isNotEmpty()) {
-                    Box(modifier = Modifier.background(Color(0xFFD32F2F), RoundedCornerShape(8.dp)).clickable { notes.clear() }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("Clear Notes", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-                }
-            }
-            Text("Questions Attempted: $qIdx  |  Total Saved Notes: ${notes.size}", fontSize = 15.sp, color = Color(0xFF81C784))
-            if (notes.isEmpty()) {
-                Text("No saved notes yet. Add notes from the Voice AI Hub tab!", fontSize = 14.sp, color = Color(0xBBFFFFFF))
-            } else {
-                notes.forEachIndexed { i, item ->
-                    Box(modifier = Modifier.fillMaxWidth().background(Color(0x33FFFFFF), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                        Text("${i + 1}. $item", fontSize = 14.sp)
-                    }
-                }
-            }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(modifier = Modifier.background(if (tab == 0) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 0 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.feeds), "Workspace")
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Voice AI Hub", fontWeight = FontWeight.Bold)
-        }
-        Row(modifier = Modifier.background(if (tab == 1) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 1 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.star), "Quiz")
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("AI Quiz & Practice", fontWeight = FontWeight.Bold)
-        }
-        Row(modifier = Modifier.background(if (tab == 2) Color(0xFF1976D2) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).clickable { tab = 2 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.history), "Progress")
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Progress & Notes", fontWeight = FontWeight.Bold)
-        }
-    }
+Column(modifier = Modifier.weight(1.15f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+Text("My Study Notes (AI Context)", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+Box(modifier = Modifier.weight(1f).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).padding(8.dp)) {
+if (note.isEmpty()) Text("Add note for AI...", fontSize = 12.sp, color = Color(0x99FFFFFF))
+BasicTextField(value = note, onValueChange = { note = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 12.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
+}
+Box(modifier = Modifier.background(Color(0xFF1976D2), RoundedCornerShape(8.dp)).clickable { if (note.isNotBlank()) { notes.add(0, note); note = "" } }.padding(8.dp)) { Text("Save", fontSize = 12.sp) }
+}
+notes.take(4).forEach { n -> Text("• $n", fontSize = 12.sp) }
 }
 }
-    }
+}
+} else {
+Column(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+Text("3D Spatial AI Flashcards (Tap card to flip)", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+Box(modifier = Modifier.background(Color(0xFF6A1B9A), RoundedCornerShape(10.dp)).clickable {
+if (!busy && key.isNotBlank()) {
+busy = true
+scope.launch {
+val raw = callGemini("Generate 3 flashcards from these notes:\n${notes.joinToString("\n")}\nFormat strictly as Q: question | A: answer on separate lines.")
+val parsed = raw.lines().mapNotNull { l -> if (l.contains("|")) l.split("|", limit = 2).let { p -> (p.getOrNull(0)?.replace("Q:", "")?.trim() ?: "") to (p.getOrNull(1)?.replace("A:", "")?.trim() ?: "") }.takeIf { it.first.isNotEmpty() && it.second.isNotEmpty() } else null }
+if (parsed.isNotEmpty()) { cards.clear(); cards.addAll(parsed.take(3)); flipped.clear() }
+busy = false
+}
+}
+}.padding(horizontal = 14.dp, vertical = 8.dp)) { Text(if (busy) "Generating..." else "Generate Cards From Notes", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+}
+Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+cards.forEachIndexed { i, (cq, ca) ->
+val f = flipped[i] ?: false
+Box(modifier = Modifier.weight(1f).fillMaxHeight().background(if (f) Color(0x442E7D32) else Color(0x441565C0), RoundedCornerShape(18.dp)).clickable { flipped[i] = !f }.padding(16.dp), contentAlignment = Alignment.Center) {
+Column(horizontalAlignment = Alignment.CenterHorizontally) {
+Text(if (f) "ANSWER" else "CARD ${i + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBBDEFB))
+Spacer(Modifier.height(10.dp))
+Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
+}
+}
+}
+}
+}
+}
+}
+TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
+listOf(Triple(R.drawable.feeds, "AI Workspace", 0), Triple(R.drawable.search, "3D Flashcards", 1)).forEach { (icon, label, idx) ->
+Item(selected = (tab == idx), onClick = { tab = idx }, mainContent = { Icon(painterResource(icon), label) }, supportContent = { Text(label) })
+}
 }
 }
 }
