@@ -1,5 +1,8 @@
 package com.pico.spatialui.sample.pages
 
+import android.content.Context
+import androidx.compose.ui.text.style.TextAlign
+
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -177,6 +180,7 @@ Spacer(Modifier.height(10.dp))
 Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
             }
+        }
         }
         TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
             Item(selected = (tab == 0), onClick = { tab = 0 }, mainContent = { Icon(painterResource(R.drawable.feeds), "AI Workspace") }, supportContent = { Text("AI Workspace") })
