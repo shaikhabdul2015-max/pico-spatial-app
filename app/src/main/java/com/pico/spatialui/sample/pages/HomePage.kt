@@ -172,9 +172,12 @@ Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
 }
 }
 }
+                }
+            }
+        }
         TabBar(followViewpoints = setOf(ViewPoint.Front, ViewPoint.Left)) {
-            listOf(Triple(R.drawable.feeds, "AI Workspace", 0), Triple(R.drawable.search, "3D Flashcards", 1)).forEach { (icon, label, idx) ->
-                Item(selected = (tab == idx), onClick = { tab = idx }, mainContent = { Icon(painterResource(icon), label) }, supportContent = { Text(label) })
+            listOf(Triple(R.drawable.feeds, "AI Workspace", 0), Triple(R.drawable.search, "3D Flashcards", 1)).forEach { (icon, label, i) ->
+                Item(selected = (tab == i), onClick = { tab = i }, mainContent = { Icon(painterResource(icon), label) }, supportContent = { Text(label) })
             }
         }
     }
