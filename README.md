@@ -1,28 +1,21 @@
-# PICO Spatial AI Study Hub
+# PICO Spatial AI Study & Focus Hub
 
-An interactive Spatial UI learning & productivity workspace built for **PICO 4 / PICO 4 Ultra** using the **PICO Spatial UI SDK** and **Jetpack Compose**.
+An immersive, voice-enabled Spatial Computing learning workspace built natively for **PICO OS XR** using **Kotlin**, **Jetpack Compose**, **PICO Spatial UI SDK**, and **Google Gemini 3.5 Flash Lite**.
 
-## Key Features (3 Spatial Tabs)
-1. **Voice AI Hub (`Tab 1`):**
-   - **Gemini 2.5 Flash AI Tutor:** Ask study questions and get instant spatial answers (with built-in Demo Mode fallback).
-   - **Voice TTS Integration:** Listen to AI explanations hands-free with `Listen` and `Stop` controls.
-   - **5-Day Study Plan & Quick Notes:** Structured daily learning roadmap with instant note pinning.
-2. **AI Quiz & Practice (`Tab 2`):**
-   - Interactive Spatial UI multiple-choice quiz with instant answer validation and `Listen` voice question playback.
-3. **Progress & Notes (`Tab 3`):**
-   - Real-time study progress tracker showing attempted questions, total saved notes, and one-tap note management.
+## Key Spatial & AI Features
+- **Context-Aware Study AI (`Ask From Notes`):** Analyzes your saved study notes to generate concise summaries and targeted exam questions.
+- **3D Interactive AI Flashcards:** Generates study flashcards directly from your notes with tap-to-flip spatial cards.
+- **Hands-Free Voice AI Tutor (`Text-to-Speech`):** Listen to AI explanations and study plans directly inside VR without reading long walls of text.
+- **Persistent Local Storage (`SharedPreferences`):** Automatically saves your Gemini API Key and spatial study notes across sessions.
+- **Spatial Pomodoro Focus Timer & 5-Day Study Planner:** Built-in 25-minute focus timer alongside structured 5-day roadmaps and 3-question MCQ quizzes.
 
-## Tech Stack
-- **Language:** Kotlin (Jetpack Compose)
-- **SDK:** PICO Spatial UI SDK (`com.pico.spatial.ui`) & Android Text-To-Speech (TTS)
-- **AI Engine:** Google Gemini 2.5 Flash API
-- **Build System:** Gradle & GitHub Actions CI/CD
+## Architecture & Tech Stack
+- **Language & UI:** Kotlin, Jetpack Compose, PICO Spatial UI Design System (`TabBar`, `ViewPoint`)
+- **AI Engine:** Google Gemini 3.5 Flash Lite (`generativelanguage` REST API)
+- **Voice & Storage:** Android `TextToSpeech` (TTS) & `SharedPreferences`
+- **CI/CD:** Automated APK builds via GitHub Actions
 
-## How to Test
-1. Download the latest `app-debug` artifact from the **[GitHub Actions Builds](https://github.com/actions)**.
-2. Install the APK on a **PICO 4 / PICO 4 Ultra** headset or load it into the **PICO Emulator** via ADB (`adb install app-debug.apk`).
-3. Launch **PICO Spatial AI Study Hub** and use the bottom navigation bar to switch between **Voice AI Hub**, **AI Quiz & Practice**, and **Progress & Notes**.
-
-## Quick Links for Judges
-- **Download Latest Pre-Built APK:** https://github.com/actions
-- **Source Code Repository:** https://github.com
+## How to Test the APK
+1. Download the latest `app-debug.apk` from the **GitHub Actions** artifacts (green checkmark build).
+2. Install on a **PICO XR Headset** or **PICO Emulator** (`adb install app-debug.apk`).
+3. Paste a free **Google Gemini API Key** at the top right (or test immediately in built-in Demo Mode).
