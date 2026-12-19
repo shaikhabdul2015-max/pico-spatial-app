@@ -76,16 +76,20 @@ fun HomePage(modifier: Modifier = Modifier) {
     LaunchedEffect(run) { while (run && sec > 0) { delay(1000L); sec-- }; if (sec == 0) run = false }
 
     suspend fun callGemini(prompt: String): String = withContext(Dispatchers.IO) {
-        try {
-            val h = "generativelanguage" + ".googleapis.com"
-            val u = URL("https://$h/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$key")
-            val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
-            val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
-            OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
-            val t = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
-            if (c.responseCode in 200..299) JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-            else "API Error (${c.responseCode})"
-        } catch (e: Exception) { "Error: ${e.message}" }
+        val h = "generativelanguage" + ".googleapis.com"
+        for (m in listOf("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash")) {
+            try {
+                val u = URL("https://$h/v1beta/models/$m:generateContent?key=$key")
+                val c = (u.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
+                val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+                OutputStreamWriter(c.outputStream).use { it.write(b.toString()) }
+                if (c.responseCode in 200..299) {
+                    val t = c.inputStream.bufferedReader().use { it.readText() }
+                    return@withContext JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+                }
+            } catch (_: Exception) {}
+        }
+        "AI servers are briefly busy. Please tap again in a few seconds."
     }
 
     fun ask(p: String) {
