@@ -20,3 +20,9 @@ An immersive, voice-enabled Spatial Computing learning workspace built natively 
 1. Download the latest `app-debug.apk` from the **GitHub Actions** artifacts (green checkmark build).
 2. Install on a **PICO XR Headset** or **PICO Emulator** (`adb install app-debug.apk`).
 3. Paste a free **Google Gemini API Key** at the top right (or test immediately in built-in Demo Mode).
+
+## 🚀 Spatial V2 Advanced Features (Latest Update)
+- **🧠 AI 3D Knowledge Graph & Spatial Quiz:** Generates interactive 3D mind-map nodes and live quizzes for any study topic.
+- **💥 3D Explode View & Point-to-Ask AI:** Separates 3D model sub-meshes (Nucleus, Electron Shells, DNA Base Pairs) for contextual Voice AI explanations.
+- **🎨 Dynamic 3D Model Generation (Tripo AI):** Text-to-3D `.glb` mesh generation pipeline directly inside the spatial workspace.
+- **🎧 Mixed Reality Passthrough & Spatial Audio:** Distraction-free MR focus mode with ambient 3D soundscapes.
