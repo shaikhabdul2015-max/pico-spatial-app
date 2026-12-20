@@ -189,6 +189,9 @@ Text(if (f) ca else cq, fontSize = 16.sp, textAlign = TextAlign.Center)
         }
     }
 }
+
+        Spacer(Modifier.height(16.dp))
+        SpatialV2ControlDeck()
 }
     }
 }
